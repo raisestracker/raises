@@ -11,7 +11,9 @@ permissions:
 jobs:
   go:
     name: PR tests
-    runs-on: lbl-linux
+    # Fork PRs run attacker-controlled head code, so they land on a
+    # GitHub-hosted runner; trusted pushes and internal PRs stay on lbl-linux.
+    runs-on: "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'lbl-linux' }}"
     permissions:
       contents: read
     steps:
