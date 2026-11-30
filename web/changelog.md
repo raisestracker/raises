@@ -2,7 +2,12 @@
 
 Dated notes on what shipped, newest first.
 
-Updated 2026-11-23.
+Updated 2026-11-30.
+
+## Week of 2026-11-23
+
+- New [What's New](https://raises.dev/changelog.md) page collects dated notes on what shipped, starting with the week-of-2026-11-16 ships.
+- New [About](https://raises.dev/about) page describes what Raises is and who runs it.
 
 ## Week of 2026-11-16
 
