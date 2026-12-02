@@ -4,6 +4,8 @@
 
 An application exception becomes structured evidence your coding agent can investigate, fix, and acknowledge. Official clients support Rails and Go. Connect GitHub when you want automatic issues.
 
+Switching from Honeybadger, Rollbar, or Sentry? Follow the [migration guide](https://raises.dev/migration.md) to move exception reporting to Raises without losing coverage.
+
 [Sign in with GitHub](https://raises.dev/auth/github) · [Read llms.txt](https://raises.dev/llms.txt) · [Agent skill](https://raises.dev/skill.md)
 
 ## Point your agent here
