@@ -137,7 +137,7 @@ func TestHomepage(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "G-16MS9N28TE") || strings.Contains(rec.Body.String(), "googletagmanager.com") {
 		t.Fatal("default homepage should not emit Google Analytics without GA_MEASUREMENT_ID")
 	}
-	for _, want := range []string{"https://github.com/raisestracker/raises", "https://github.com/raisestracker/raises/blob/master/LICENSE", "AGPL-3.0", "/changelog.md", `href="/about"`} {
+	for _, want := range []string{"https://github.com/raisestracker/raises", "https://github.com/raisestracker/raises/blob/master/LICENSE", "AGPL-3.0", "/changelog.md", `href="/about"`, `href="/robots.txt"`} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("homepage is missing footer link %q", want)
 		}
@@ -204,8 +204,10 @@ func TestAboutPage(t *testing.T) {
 		"About Raises",
 		`"@type": "Organization"`,
 		`"sameAs": ["https://github.com/raisestracker/raises"]`,
-		`datetime="2026-11-23"`,
+		`datetime="2026-12-02"`,
 		`href="/"`,
+		`href="/robots.txt"`,
+		`href="/sitemap.xml"`,
 	} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("about page is missing %q", want)

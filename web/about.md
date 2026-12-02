@@ -12,6 +12,6 @@ Official clients support Rails 7.1 and later through the `raises` gem and Go 1.2
 
 ## Source and contact
 
-Raises is developed in the open at [github.com/raisestracker/raises](https://github.com/raisestracker/raises), where issues and proposals are welcome. Agent documentation lives at [llms.txt](https://raises.dev/llms.txt), [skill.md](https://raises.dev/skill.md), and [migration.md](https://raises.dev/migration.md).
+Raises is developed in the open at [github.com/raisestracker/raises](https://github.com/raisestracker/raises), where issues and proposals are welcome. Agent documentation lives at [llms.txt](https://raises.dev/llms.txt), [skill.md](https://raises.dev/skill.md), and [migration.md](https://raises.dev/migration.md). Automated crawlers should follow the [crawler policy in robots.txt](https://raises.dev/robots.txt); the [sitemap](https://raises.dev/sitemap.xml) lists every public page.
 
-Updated November 23, 2026.
+Updated December 2, 2026.
