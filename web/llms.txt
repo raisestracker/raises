@@ -3,7 +3,7 @@
 > Error reporting for coding agents, not dashboards.
 
 Author: Clay Lengel, Staff Writer for raises.dev.
-Updated November 23, 2026.
+Updated December 2, 2026.
 
 Raises receives application exceptions, groups recurrences, optionally files GitHub issues, and exposes the evidence to an authenticated coding agent. Official clients support Rails and Go.
 
@@ -36,6 +36,7 @@ Suppress a known false positive with `POST /v1/errors/:id/suppress`. Suppression
 
 Full skill: https://raises.dev/skill.md
 Migration guide: https://raises.dev/migration.md
+About Raises: https://raises.dev/about — what Raises is and who runs it.
 
 ## Informational notices and webhooks
 
