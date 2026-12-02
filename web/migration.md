@@ -1,13 +1,14 @@
 # Migrate a Rails app to Raises
 
 Author: Clay Lengel, Staff Writer for raises.dev.
-Updated November 23, 2026.
+Updated December 2, 2026.
 
 Source: https://github.com/raisestracker/raises
 
 This is an execution guide for coding agents migrating a Rails application from Honeybadger, Rollbar, or Sentry to [Raises](https://raises.dev).
 
 Raises turns production exceptions into an agent workflow: Rails reports through its native `Rails.error` interface, recurring failures are grouped, approved repositories can receive GitHub issues, and an authenticated coding agent can fetch the evidence, fix the application, and acknowledge the error. It is a good fit when the desired outcome is a tested code change rather than another monitoring dashboard.
+For background on what Raises is and who runs it, see [About Raises](https://raises.dev/about).
 
 Raises is an exception inbox, not a replacement for every observability product. Before removing an existing provider, identify whether the application also uses it for performance traces, profiling, logs, cron or uptime checks, release tracking, alerts, or browser/mobile telemetry. Preserve those capabilities or migrate them separately.
 
