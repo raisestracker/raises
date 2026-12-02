@@ -137,7 +137,7 @@ func TestHomepage(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "G-16MS9N28TE") || strings.Contains(rec.Body.String(), "googletagmanager.com") {
 		t.Fatal("default homepage should not emit Google Analytics without GA_MEASUREMENT_ID")
 	}
-	for _, want := range []string{"https://github.com/raisestracker/raises", "https://github.com/raisestracker/raises/blob/master/LICENSE", "AGPL-3.0", "/changelog.md", `href="/about"`, `href="/robots.txt"`} {
+	for _, want := range []string{"https://github.com/raisestracker/raises", "https://github.com/raisestracker/raises/blob/master/LICENSE", "AGPL-3.0", "/changelog.md", `href="/about"`, `href="/robots.txt"`, `href="/migration.md"`} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("homepage is missing footer link %q", want)
 		}
@@ -240,7 +240,7 @@ func TestAgentDocumentation(t *testing.T) {
 		{path: "/llms.txt", want: []string{"https://raises.dev/migration.md", "Honeybadger", "Rollbar", "Sentry", "Author: Clay Lengel, Staff Writer for raises.dev."}},
 		{path: "/migration.md", want: []string{"Migrate a Rails app to Raises", "Rails.error.report", "Optional elevated verification", "controlled production canary", "RAISES_TOKEN", "Author: Clay Lengel, Staff Writer for raises.dev."}},
 		{path: "/skill.md", want: []string{"Author: Clay Lengel, Staff Writer for raises.dev.", "Updated November 23, 2026."}},
-		{path: "/changelog.md", want: []string{"Week of 2026-11-23", "Week of 2026-11-16", "Agent skill", "invalid-token traffic", "raises.dev/about", "Updated 2026-11-30"}},
+		{path: "/changelog.md", want: []string{"Week of 2026-11-23", "Week of 2026-11-16", "Agent skill", "invalid-token traffic", "raises.dev/about", "raises.dev/migration.md", "Updated 2026-12-02"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, test.path, nil)
 		rec := httptest.NewRecorder()
@@ -1078,6 +1078,9 @@ func TestHomepageMarkdownNegotiation(t *testing.T) {
 			}
 			if test.markdown && (!strings.HasPrefix(rec.Body.String(), "# Raises") || strings.Contains(rec.Body.String(), "<html")) {
 				t.Error("invalid markdown body")
+			}
+			if test.markdown && !strings.Contains(rec.Body.String(), "https://raises.dev/migration.md") {
+				t.Error("markdown homepage is missing the migration guide link")
 			}
 		})
 	}

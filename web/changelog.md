@@ -1,8 +1,8 @@
 # What's new in Raises
 
-Dated notes on what shipped, newest first.
+Dated notes on what shipped, newest first. Switching from Honeybadger, Rollbar, or Sentry? Start with the [migration guide](https://raises.dev/migration.md).
 
-Updated 2026-11-30.
+Updated 2026-12-02.
 
 ## Week of 2026-11-23
 
