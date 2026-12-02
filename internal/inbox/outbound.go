@@ -62,17 +62,17 @@ func (s *Store) enqueueOutboundEventTx(ctx context.Context, tx *sql.Tx, sourceKe
 	if rows, _ := result.RowsAffected(); rows == 0 {
 		return nil
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,events_json FROM webhook_endpoints WHERE owner_user_id=? AND active=1`, ownerID)
+	rows, err := tx.QueryContext(ctx, `SELECT id,events_json,project_ids_json FROM webhook_endpoints WHERE owner_user_id=? AND active=1`, ownerID)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var endpointID, eventsJSON string
-		if err := rows.Scan(&endpointID, &eventsJSON); err != nil {
+		var endpointID, eventsJSON, projectsJSON string
+		if err := rows.Scan(&endpointID, &eventsJSON, &projectsJSON); err != nil {
 			return err
 		}
-		if !containsEvent(eventsJSON, eventType) {
+		if !containsEvent(eventsJSON, eventType) || !webhookCoversProject(projectsJSON, projectID) {
 			continue
 		}
 		if err := s.insertOutboundDeliveryTx(ctx, tx, eventID, ownerID, "webhook", endpointID, now); err != nil {

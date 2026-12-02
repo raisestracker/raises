@@ -105,12 +105,14 @@ An account can have up to 20 webhook endpoints, including inactive endpoints. De
 
 - `GET /v1/webhook-endpoints`
 - `POST /v1/webhook-endpoints` with `{"url":"https://example.com/raises","events":["notice.created"],"authorization_header":"Authorization","authorization_value":"Bearer destination-secret"}`
-- `PATCH /v1/webhook-endpoints/:id` with the complete replacement `url`, `events`, and `active` values. Omit both authorization fields to preserve the current header. Provide both to replace it. Send both as empty strings to clear it.
+- `PATCH /v1/webhook-endpoints/:id` with the complete replacement `url`, `events`, and `active` values. Omit both authorization fields to preserve the current header. Provide both to replace it. Send both as empty strings to clear it. Omit `project_ids` to keep the endpoint's projects; send a list to replace them, or `[]` for every project.
 - `DELETE /v1/webhook-endpoints/:id`
 - `POST /v1/webhook-endpoints/:id/rotate-secret`
 - `POST /v1/webhook-endpoints/:id/test`
 - `GET /v1/webhook-deliveries?state=dead&limit=50`
 - `POST /v1/webhook-deliveries/:id/retry`
+
+`project_ids` (optional, on create and update) limits an endpoint to those projects of the account, for example one endpoint per project pointing at that project's own board or channel. Without it, or with `[]`, an endpoint hears every project. An id that is not one of the account's projects is a `400`. Endpoint responses include `project_ids`.
 
 Supported subscriptions are `notice.created`, `error.created`, `error.regressed`, `github_issue.opened`, and `github_issue.reopened`. `webhook.test` is emitted only by the test route. Omitting `events` subscribes to all non-test events.
 

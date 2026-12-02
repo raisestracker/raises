@@ -57,6 +57,7 @@ type WebhookEndpoint struct {
 	Events              []string  `json:"events"`
 	Active              bool      `json:"active"`
 	AuthorizationHeader string    `json:"authorization_header,omitempty"`
+	ProjectIDs          []string  `json:"project_ids"`
 	CreatedAt           time.Time `json:"created_at"`
 	UpdatedAt           time.Time `json:"updated_at"`
 }
@@ -182,6 +183,7 @@ func (s *Store) initializeEvents(ctx context.Context) error {
 	columns := map[string]string{
 		"authorization_header":          "ALTER TABLE webhook_endpoints ADD COLUMN authorization_header TEXT NOT NULL DEFAULT ''",
 		"authorization_value_encrypted": "ALTER TABLE webhook_endpoints ADD COLUMN authorization_value_encrypted TEXT NOT NULL DEFAULT ''",
+		"project_ids_json":              "ALTER TABLE webhook_endpoints ADD COLUMN project_ids_json TEXT NOT NULL DEFAULT '[]'",
 	}
 	for column, statement := range columns {
 		exists, err := s.columnExists(ctx, "webhook_endpoints", column)
@@ -396,7 +398,7 @@ func ValidateWebhookAuthorization(authorization WebhookAuthorization) (WebhookAu
 	return authorization, nil
 }
 
-func (s *Store) CreateWebhookEndpoint(ctx context.Context, userID int64, url string, events []string, authorization WebhookAuthorization) (WebhookEndpoint, string, error) {
+func (s *Store) CreateWebhookEndpoint(ctx context.Context, userID int64, url string, events []string, authorization WebhookAuthorization, projectIDs []string) (WebhookEndpoint, string, error) {
 	if s.secretCipher == nil {
 		return WebhookEndpoint{}, "", fmt.Errorf("webhook encryption is unavailable")
 	}
@@ -413,6 +415,10 @@ func (s *Store) CreateWebhookEndpoint(ctx context.Context, userID int64, url str
 		return WebhookEndpoint{}, "", err
 	}
 	defer func() { _ = tx.Rollback() }()
+	projectIDs, err = validWebhookProjects(ctx, tx, userID, projectIDs)
+	if err != nil {
+		return WebhookEndpoint{}, "", err
+	}
 	var count int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM webhook_endpoints WHERE owner_user_id=?`, userID).Scan(&count); err != nil {
 		return WebhookEndpoint{}, "", err
@@ -444,18 +450,19 @@ func (s *Store) CreateWebhookEndpoint(ctx context.Context, userID int64, url str
 		}
 	}
 	eventsJSON, _ := json.Marshal(events)
+	projectsJSON, _ := json.Marshal(projectIDs)
 	now := s.now().UTC()
-	if _, err = tx.ExecContext(ctx, `INSERT INTO webhook_endpoints(id,owner_user_id,url_encrypted,signing_secret_encrypted,events_json,authorization_header,authorization_value_encrypted,active,created_at_unix,updated_at_unix) VALUES(?,?,?,?,?,?,?,1,?,?)`, id, userID, encryptedURL, encryptedSecret, string(eventsJSON), authorization.Header, encryptedAuthorizationValue, now.Unix(), now.Unix()); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO webhook_endpoints(id,owner_user_id,url_encrypted,signing_secret_encrypted,events_json,authorization_header,authorization_value_encrypted,project_ids_json,active,created_at_unix,updated_at_unix) VALUES(?,?,?,?,?,?,?,?,1,?,?)`, id, userID, encryptedURL, encryptedSecret, string(eventsJSON), authorization.Header, encryptedAuthorizationValue, string(projectsJSON), now.Unix(), now.Unix()); err != nil {
 		return WebhookEndpoint{}, "", err
 	}
 	if err := tx.Commit(); err != nil {
 		return WebhookEndpoint{}, "", err
 	}
-	return WebhookEndpoint{ID: id, URL: url, Events: events, Active: true, AuthorizationHeader: authorization.Header, CreatedAt: now, UpdatedAt: now}, secret, nil
+	return WebhookEndpoint{ID: id, URL: url, Events: events, Active: true, AuthorizationHeader: authorization.Header, ProjectIDs: projectIDs, CreatedAt: now, UpdatedAt: now}, secret, nil
 }
 
 func (s *Store) ListWebhookEndpoints(ctx context.Context, userID int64) ([]WebhookEndpoint, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,url_encrypted,events_json,authorization_header,active,created_at_unix,updated_at_unix FROM webhook_endpoints WHERE owner_user_id=? ORDER BY created_at_unix`, userID)
+	rows, err := s.db.QueryContext(ctx, `SELECT id,url_encrypted,events_json,authorization_header,project_ids_json,active,created_at_unix,updated_at_unix FROM webhook_endpoints WHERE owner_user_id=? ORDER BY created_at_unix`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -471,7 +478,7 @@ func (s *Store) ListWebhookEndpoints(ctx context.Context, userID int64) ([]Webho
 	return endpoints, rows.Err()
 }
 
-func (s *Store) UpdateWebhookEndpoint(ctx context.Context, userID int64, id, url string, events []string, active bool, authorization *WebhookAuthorization) (WebhookEndpoint, error) {
+func (s *Store) UpdateWebhookEndpoint(ctx context.Context, userID int64, id, url string, events []string, active bool, authorization *WebhookAuthorization, projectIDs *[]string) (WebhookEndpoint, error) {
 	if s.secretCipher == nil {
 		return WebhookEndpoint{}, fmt.Errorf("webhook encryption is unavailable")
 	}
@@ -484,9 +491,24 @@ func (s *Store) UpdateWebhookEndpoint(ctx context.Context, userID int64, id, url
 		return WebhookEndpoint{}, err
 	}
 	eventsJSON, _ := json.Marshal(events)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return WebhookEndpoint{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if projectIDs != nil {
+		validated, validationErr := validWebhookProjects(ctx, tx, userID, *projectIDs)
+		if validationErr != nil {
+			return WebhookEndpoint{}, validationErr
+		}
+		projectsJSON, _ := json.Marshal(validated)
+		if _, err := tx.ExecContext(ctx, `UPDATE webhook_endpoints SET project_ids_json=? WHERE owner_user_id=? AND id=?`, string(projectsJSON), userID, id); err != nil {
+			return WebhookEndpoint{}, err
+		}
+	}
 	var result sql.Result
 	if authorization == nil {
-		result, err = s.db.ExecContext(ctx, `UPDATE webhook_endpoints SET url_encrypted=?,events_json=?,active=?,updated_at_unix=? WHERE owner_user_id=? AND id=?`, encryptedURL, string(eventsJSON), boolToInt(active), s.now().UTC().Unix(), userID, id)
+		result, err = tx.ExecContext(ctx, `UPDATE webhook_endpoints SET url_encrypted=?,events_json=?,active=?,updated_at_unix=? WHERE owner_user_id=? AND id=?`, encryptedURL, string(eventsJSON), boolToInt(active), s.now().UTC().Unix(), userID, id)
 	} else {
 		validated, validationErr := ValidateWebhookAuthorization(*authorization)
 		if validationErr != nil {
@@ -499,7 +521,7 @@ func (s *Store) UpdateWebhookEndpoint(ctx context.Context, userID int64, id, url
 				return WebhookEndpoint{}, err
 			}
 		}
-		result, err = s.db.ExecContext(ctx, `UPDATE webhook_endpoints SET url_encrypted=?,events_json=?,authorization_header=?,authorization_value_encrypted=?,active=?,updated_at_unix=? WHERE owner_user_id=? AND id=?`, encryptedURL, string(eventsJSON), validated.Header, encryptedAuthorizationValue, boolToInt(active), s.now().UTC().Unix(), userID, id)
+		result, err = tx.ExecContext(ctx, `UPDATE webhook_endpoints SET url_encrypted=?,events_json=?,authorization_header=?,authorization_value_encrypted=?,active=?,updated_at_unix=? WHERE owner_user_id=? AND id=?`, encryptedURL, string(eventsJSON), validated.Header, encryptedAuthorizationValue, boolToInt(active), s.now().UTC().Unix(), userID, id)
 	}
 	if err != nil {
 		return WebhookEndpoint{}, err
@@ -507,7 +529,50 @@ func (s *Store) UpdateWebhookEndpoint(ctx context.Context, userID int64, id, url
 	if rows, _ := result.RowsAffected(); rows != 1 {
 		return WebhookEndpoint{}, ErrNotFound
 	}
+	if err := tx.Commit(); err != nil {
+		return WebhookEndpoint{}, err
+	}
 	return s.webhookEndpointForUser(ctx, userID, id)
+}
+
+// validWebhookProjects checks that every project id belongs to the account and returns them
+// de-duplicated. An empty list means every project of the account.
+func validWebhookProjects(ctx context.Context, tx *sql.Tx, userID int64, projectIDs []string) ([]string, error) {
+	if len(projectIDs) > MaxWebhookEndpointsPerAccount*5 {
+		return nil, fmt.Errorf("project_ids: too long")
+	}
+	seen := map[string]bool{}
+	valid := []string{}
+	for _, projectID := range projectIDs {
+		projectID = strings.TrimSpace(projectID)
+		if projectID == "" || seen[projectID] {
+			continue
+		}
+		var found int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM apps WHERE project_id=? AND owner_user_id=?`, projectID, userID).Scan(&found); err != nil {
+			return nil, err
+		}
+		if found == 0 {
+			return nil, fmt.Errorf("project_ids: %q is not a valid project of this account", projectID)
+		}
+		seen[projectID] = true
+		valid = append(valid, projectID)
+	}
+	return valid, nil
+}
+
+func webhookCoversProject(projectsJSON, projectID string) bool {
+	var projects []string
+	_ = json.Unmarshal([]byte(projectsJSON), &projects)
+	if len(projects) == 0 {
+		return true
+	}
+	for _, project := range projects {
+		if project == projectID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Store) DeleteWebhookEndpoint(ctx context.Context, userID int64, id string) error {
@@ -544,7 +609,7 @@ func (s *Store) RotateWebhookSecret(ctx context.Context, userID int64, id string
 }
 
 func (s *Store) webhookEndpointForUser(ctx context.Context, userID int64, id string) (WebhookEndpoint, error) {
-	endpoint, err := s.scanWebhookEndpoint(s.db.QueryRowContext(ctx, `SELECT id,url_encrypted,events_json,authorization_header,active,created_at_unix,updated_at_unix FROM webhook_endpoints WHERE owner_user_id=? AND id=?`, userID, id))
+	endpoint, err := s.scanWebhookEndpoint(s.db.QueryRowContext(ctx, `SELECT id,url_encrypted,events_json,authorization_header,project_ids_json,active,created_at_unix,updated_at_unix FROM webhook_endpoints WHERE owner_user_id=? AND id=?`, userID, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return WebhookEndpoint{}, ErrNotFound
 	}
@@ -553,10 +618,10 @@ func (s *Store) webhookEndpointForUser(ctx context.Context, userID int64, id str
 
 func (s *Store) scanWebhookEndpoint(row rowScanner) (WebhookEndpoint, error) {
 	var endpoint WebhookEndpoint
-	var encryptedURL, eventsJSON string
+	var encryptedURL, eventsJSON, projectsJSON string
 	var active int
 	var created, updated int64
-	if err := row.Scan(&endpoint.ID, &encryptedURL, &eventsJSON, &endpoint.AuthorizationHeader, &active, &created, &updated); err != nil {
+	if err := row.Scan(&endpoint.ID, &encryptedURL, &eventsJSON, &endpoint.AuthorizationHeader, &projectsJSON, &active, &created, &updated); err != nil {
 		return WebhookEndpoint{}, err
 	}
 	if s.secretCipher == nil {
@@ -568,6 +633,8 @@ func (s *Store) scanWebhookEndpoint(row rowScanner) (WebhookEndpoint, error) {
 	}
 	endpoint.URL, endpoint.Active = url, active == 1
 	_ = json.Unmarshal([]byte(eventsJSON), &endpoint.Events)
+	endpoint.ProjectIDs = []string{}
+	_ = json.Unmarshal([]byte(projectsJSON), &endpoint.ProjectIDs)
 	endpoint.CreatedAt, endpoint.UpdatedAt = time.Unix(created, 0).UTC(), time.Unix(updated, 0).UTC()
 	return endpoint, nil
 }
