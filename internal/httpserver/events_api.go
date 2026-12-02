@@ -123,6 +123,7 @@ func (s *Server) createWebhookEndpoint(w http.ResponseWriter, r *http.Request) {
 		Events              []string `json:"events"`
 		AuthorizationHeader string   `json:"authorization_header"`
 		AuthorizationValue  string   `json:"authorization_value"`
+		ProjectIDs          []string `json:"project_ids"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -132,7 +133,7 @@ func (s *Server) createWebhookEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	authorization := inbox.WebhookAuthorization{Header: req.AuthorizationHeader, Value: req.AuthorizationValue}
-	endpoint, secret, err := s.store.CreateWebhookEndpoint(r.Context(), userID, req.URL, req.Events, authorization)
+	endpoint, secret, err := s.store.CreateWebhookEndpoint(r.Context(), userID, req.URL, req.Events, authorization, req.ProjectIDs)
 	if err != nil {
 		s.writeStoreError(w, err)
 		return
@@ -146,11 +147,12 @@ func (s *Server) updateWebhookEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		URL                 string   `json:"url"`
-		Events              []string `json:"events"`
-		Active              bool     `json:"active"`
-		AuthorizationHeader *string  `json:"authorization_header"`
-		AuthorizationValue  *string  `json:"authorization_value"`
+		URL                 string    `json:"url"`
+		Events              []string  `json:"events"`
+		Active              bool      `json:"active"`
+		AuthorizationHeader *string   `json:"authorization_header"`
+		AuthorizationValue  *string   `json:"authorization_value"`
+		ProjectIDs          *[]string `json:"project_ids"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -167,7 +169,7 @@ func (s *Server) updateWebhookEndpoint(w http.ResponseWriter, r *http.Request) {
 		}
 		authorization = &inbox.WebhookAuthorization{Header: *req.AuthorizationHeader, Value: *req.AuthorizationValue}
 	}
-	endpoint, err := s.store.UpdateWebhookEndpoint(r.Context(), userID, r.PathValue("id"), req.URL, req.Events, req.Active, authorization)
+	endpoint, err := s.store.UpdateWebhookEndpoint(r.Context(), userID, r.PathValue("id"), req.URL, req.Events, req.Active, authorization, req.ProjectIDs)
 	if err != nil {
 		s.writeStoreError(w, err)
 		return

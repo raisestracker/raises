@@ -77,7 +77,7 @@ func TestEventEnqueuesWebhookAndOperatorNtfy(t *testing.T) {
 	user, _ := store.UpsertGitHubUser(ctx, 12, "owner", "", "")
 	project, _ := store.CreateProject(ctx, user.ID, "Widget", "widget")
 	token, _, _ := store.CreateProjectToken(ctx, user.ID, project.ID)
-	endpoint, secret, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", []string{"notice.created"}, WebhookAuthorization{Header: "Authorization", Value: "Bearer destination-secret"})
+	endpoint, secret, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", []string{"notice.created"}, WebhookAuthorization{Header: "Authorization", Value: "Bearer destination-secret"}, nil)
 	if err != nil || secret == "" {
 		t.Fatalf("endpoint=%#v secret=%q err=%v", endpoint, secret, err)
 	}
@@ -124,7 +124,7 @@ func TestWebhookDeliveryRetriesAndCanBeRetriedAfterDeadLetter(t *testing.T) {
 	user, _ := store.UpsertGitHubUser(ctx, 13, "owner", "", "")
 	project, _ := store.CreateProject(ctx, user.ID, "Widget", "widget")
 	token, _, _ := store.CreateProjectToken(ctx, user.ID, project.ID)
-	_, _, _ = store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", []string{"notice.created"}, WebhookAuthorization{})
+	_, _, _ = store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", []string{"notice.created"}, WebhookAuthorization{}, nil)
 	if _, err := store.CreateEvent(ctx, token, EventInput{Message: "Deploy finished"}); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestWebhookAuthorizationCanBeUpdatedOrCleared(t *testing.T) {
 	store.SetSecretCipher(testCipher{})
 	ctx := context.Background()
 	user, _ := store.UpsertGitHubUser(ctx, 16, "owner", "", "")
-	endpoint, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", nil, WebhookAuthorization{Header: "X-Webhook-Secret", Value: "first-secret"})
+	endpoint, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", nil, WebhookAuthorization{Header: "X-Webhook-Secret", Value: "first-secret"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,15 +199,15 @@ func TestWebhookAuthorizationCanBeUpdatedOrCleared(t *testing.T) {
 		t.Fatalf("encrypted value=%q", encryptedValue)
 	}
 
-	preserved, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, nil)
+	preserved, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, nil, nil)
 	if err != nil || preserved.AuthorizationHeader != "X-Webhook-Secret" {
 		t.Fatalf("preserved=%#v err=%v", preserved, err)
 	}
-	replaced, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, &WebhookAuthorization{Header: "Authorization", Value: "Bearer second-secret"})
+	replaced, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, &WebhookAuthorization{Header: "Authorization", Value: "Bearer second-secret"}, nil)
 	if err != nil || replaced.AuthorizationHeader != "Authorization" {
 		t.Fatalf("replaced=%#v err=%v", replaced, err)
 	}
-	cleared, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, &WebhookAuthorization{})
+	cleared, err := store.UpdateWebhookEndpoint(ctx, user.ID, endpoint.ID, endpoint.URL, endpoint.Events, true, &WebhookAuthorization{}, nil)
 	if err != nil || cleared.AuthorizationHeader != "" {
 		t.Fatalf("cleared=%#v err=%v", cleared, err)
 	}
@@ -226,7 +226,7 @@ func TestWebhookEndpointLimitIncludesInactiveEndpoints(t *testing.T) {
 	user, _ := store.UpsertGitHubUser(ctx, 15, "owner", "", "")
 	var first WebhookEndpoint
 	for index := 0; index < MaxWebhookEndpointsPerAccount; index++ {
-		endpoint, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", nil, WebhookAuthorization{})
+		endpoint, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/raises", nil, WebhookAuthorization{}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -234,16 +234,16 @@ func TestWebhookEndpointLimitIncludesInactiveEndpoints(t *testing.T) {
 			first = endpoint
 		}
 	}
-	if _, err := store.UpdateWebhookEndpoint(ctx, user.ID, first.ID, first.URL, first.Events, false, nil); err != nil {
+	if _, err := store.UpdateWebhookEndpoint(ctx, user.ID, first.ID, first.URL, first.Events, false, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/another", nil, WebhookAuthorization{}); err == nil {
+	if _, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/another", nil, WebhookAuthorization{}, nil); err == nil {
 		t.Fatal("expected endpoint limit to include inactive endpoints")
 	}
 	if err := store.DeleteWebhookEndpoint(ctx, user.ID, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/replacement", nil, WebhookAuthorization{}); err != nil {
+	if _, _, err := store.CreateWebhookEndpoint(ctx, user.ID, "https://example.com/replacement", nil, WebhookAuthorization{}, nil); err != nil {
 		t.Fatalf("create replacement: %v", err)
 	}
 }
