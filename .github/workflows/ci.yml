@@ -71,6 +71,8 @@ jobs:
       - name: Install Kamal
         run: |
           gem install --user-install --no-document kamal -v "$KAMAL_VERSION"
+          # net-ssh offers curve25519 only with this gem; without it Kamal falls back to P-256/DH, which the fleet sshd is dropping (PQC phase 0, Server Admin crd_lzONLpPD4o3QSrrB4W81MKwm).
+          gem install --user-install --no-document x25519 -v 1.0.11
           echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
       - name: Configure SSH
         env:
