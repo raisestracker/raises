@@ -240,7 +240,7 @@ func TestAgentDocumentation(t *testing.T) {
 		{path: "/llms.txt", want: []string{"https://raises.dev/migration.md", "Honeybadger", "Rollbar", "Sentry", "Author: Clay Lengel, Staff Writer for raises.dev."}},
 		{path: "/migration.md", want: []string{"Migrate a Rails app to Raises", "Rails.error.report", "Optional elevated verification", "controlled production canary", "RAISES_TOKEN", "Author: Clay Lengel, Staff Writer for raises.dev."}},
 		{path: "/skill.md", want: []string{"Author: Clay Lengel, Staff Writer for raises.dev.", "Updated December 6, 2026.", "status=open|acknowledged|fixed|suppressed|all"}},
-		{path: "/changelog.md", want: []string{"Week of 2026-11-23", "Week of 2026-11-16", "Agent skill", "invalid-token traffic", "raises.dev/about", "raises.dev/migration.md", "Updated 2026-12-02"}},
+		{path: "/changelog.md", want: []string{"Week of 2026-11-30", "Week of 2026-11-23", "Week of 2026-11-16", "Agent skill", "invalid-token traffic", "project_ids", "raises.dev/about", "raises.dev/migration.md", "Updated 2026-12-08"}},
 	} {
 		req := httptest.NewRequest(http.MethodGet, test.path, nil)
 		rec := httptest.NewRecorder()

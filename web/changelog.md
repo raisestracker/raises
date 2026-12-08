@@ -2,7 +2,13 @@
 
 Dated notes on what shipped, newest first. Switching from Honeybadger, Rollbar, or Sentry? Start with the [migration guide](https://raises.dev/migration.md).
 
-Updated 2026-12-02.
+Updated 2026-12-08.
+
+## Week of 2026-11-30
+
+- Webhook endpoints accept an optional `project_ids` scope, so one endpoint can serve a single project's board or channel instead of hearing every project. The [Agent skill](https://raises.dev/skill.md) documents the field.
+- The [Agent skill](https://raises.dev/skill.md) now documents the error `status` values (`open`, `acknowledged`, `fixed`, `suppressed`, `all`) for list views.
+- Public pages now link each other: the homepage links the [migration guide](https://raises.dev/migration.md), [llms.txt](https://raises.dev/llms.txt) and the migration guide link the [About](https://raises.dev/about) page, and the homepage and About link the [crawler policy](https://raises.dev/robots.txt).
 
 ## Week of 2026-11-23
 
