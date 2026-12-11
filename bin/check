@@ -79,4 +79,9 @@ fi
 section "Go dependency and vulnerability checks"
 go mod verify
 go mod tidy -diff
-go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...
+# govulncheck (@version) runs outside the main module, so it checks the
+# installed toolchain's stdlib, not the go.mod toolchain pin. Pin
+# GOTOOLCHAIN to go.mod's toolchain so stdlib vulns are judged against
+# the toolchain this repo builds with.
+toolchain="$(awk '/^toolchain /{print $2}' go.mod)"
+GOTOOLCHAIN="${toolchain:-local}" go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...
