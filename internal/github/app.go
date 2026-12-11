@@ -140,12 +140,62 @@ func (c *AppClient) CurrentUser(ctx context.Context, token string) (User, error)
 	err := c.userRequest(ctx, token, "/user", &user)
 	return user, err
 }
-func (c *AppClient) UserInstallations(ctx context.Context, token string) ([]Installation, error) {
-	var out struct {
-		Installations []Installation `json:"installations"`
+
+// maxListPages bounds any paginated GitHub list fetch: 100 pages of 100
+// items (10,000 entries) is far beyond a real installation and stops a
+// misbehaving Link header from looping forever.
+const maxListPages = 100
+
+// listPages fetches every page of a GitHub list endpoint (per_page=100),
+// following Link: rel="next" when present and otherwise stopping at the
+// first short page, capped at maxListPages. pathForPage receives the
+// 1-based page number.
+func listPages[T any](c *AppClient, ctx context.Context, token string, pathForPage func(page int) string, itemsOf func(raw []byte) ([]T, error)) ([]T, error) {
+	var all []T
+	for page := 1; page <= maxListPages; page++ {
+		raw, link, err := c.userRequestRaw(ctx, token, pathForPage(page))
+		if err != nil {
+			return nil, err
+		}
+		items, err := itemsOf(raw)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, items...)
+		if !hasNextPage(link, len(items)) {
+			break
+		}
 	}
-	err := c.userRequest(ctx, token, "/user/installations?per_page=100", &out)
-	return out.Installations, err
+	return all, nil
+}
+
+// hasNextPage reports whether another page should be fetched. When the
+// Link header is present it is authoritative (rel="next"); without one,
+// a full page of 100 items implies there may be more.
+func hasNextPage(link string, pageSize int) bool {
+	if link != "" {
+		for _, segment := range strings.Split(link, ",") {
+			if strings.Contains(segment, `rel="next"`) {
+				return true
+			}
+		}
+		return false
+	}
+	return pageSize >= 100
+}
+
+func (c *AppClient) UserInstallations(ctx context.Context, token string) ([]Installation, error) {
+	return listPages(c, ctx, token, func(page int) string {
+		return fmt.Sprintf("/user/installations?per_page=100&page=%d", page)
+	}, func(raw []byte) ([]Installation, error) {
+		var out struct {
+			Installations []Installation `json:"installations"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, err
+		}
+		return out.Installations, nil
+	})
 }
 
 // UserInstallationRepositories lists the repositories inside one installation
@@ -153,26 +203,42 @@ func (c *AppClient) UserInstallations(ctx context.Context, token string) ([]Inst
 // token, full list), this is scoped to the linker's own GitHub access, so
 // bindable repos never exceed what the linker can read.
 func (c *AppClient) UserInstallationRepositories(ctx context.Context, userToken string, installationID int64) ([]Repository, error) {
-	var out struct {
-		Repositories []Repository `json:"repositories"`
-	}
-	err := c.userRequest(ctx, userToken, "/user/installations/"+strconv.FormatInt(installationID, 10)+"/repositories?per_page=100", &out)
-	return out.Repositories, err
+	return listPages(c, ctx, userToken, func(page int) string {
+		return fmt.Sprintf("/user/installations/%d/repositories?per_page=100&page=%d", installationID, page)
+	}, func(raw []byte) ([]Repository, error) {
+		var out struct {
+			Repositories []Repository `json:"repositories"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, err
+		}
+		return out.Repositories, nil
+	})
 }
 
 func (c *AppClient) userRequest(ctx context.Context, token, path string, out any) error {
+	raw, _, err := c.userRequestRaw(ctx, token, path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+// userRequestRaw is userRequest without decoding: it returns the body and
+// the Link header so paginated callers can follow rel="next".
+func (c *AppClient) userRequestRaw(ctx context.Context, token, path string) ([]byte, string, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
 	c.apiHeaders(req, token)
 	res, err := c.httpClient.Do(req)
 	if err != nil {
-		return err
+		return nil, "", err
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 2<<20))
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return fmt.Errorf("github api: %s: %s", res.Status, raw)
+		return nil, "", fmt.Errorf("github api: %s: %s", res.Status, raw)
 	}
-	return json.Unmarshal(raw, out)
+	return raw, res.Header.Get("Link"), nil
 }
 
 func (c *AppClient) Installation(ctx context.Context, id int64) (Installation, error) {
@@ -201,11 +267,17 @@ func (c *AppClient) Repositories(ctx context.Context, installationID int64) ([]R
 	if err != nil {
 		return nil, err
 	}
-	var out struct {
-		Repositories []Repository `json:"repositories"`
-	}
-	err = c.userRequest(ctx, token, "/installation/repositories?per_page=100", &out)
-	return out.Repositories, err
+	return listPages(c, ctx, token, func(page int) string {
+		return fmt.Sprintf("/installation/repositories?per_page=100&page=%d", page)
+	}, func(raw []byte) ([]Repository, error) {
+		var out struct {
+			Repositories []Repository `json:"repositories"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, err
+		}
+		return out.Repositories, nil
+	})
 }
 
 func (c *AppClient) Open(ctx context.Context, installationID int64, repo, title, body string) (int, string, error) {
