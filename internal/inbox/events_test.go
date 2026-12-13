@@ -217,7 +217,7 @@ func TestWebhookAuthorizationCanBeUpdatedOrCleared(t *testing.T) {
 }
 
 func TestWebhookEndpointLimitIncludesInactiveEndpoints(t *testing.T) {
-	if MaxWebhookEndpointsPerAccount != 20 {
+	if MaxWebhookEndpointsPerAccount != 100 {
 		t.Fatalf("webhook endpoint limit=%d", MaxWebhookEndpointsPerAccount)
 	}
 	store, _ := testStore(t)
