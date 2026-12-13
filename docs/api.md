@@ -101,7 +101,7 @@ Events are account-scoped and retained for 30 days, with a maximum of the newest
 
 ## Outbound webhooks
 
-An account can have up to 20 webhook endpoints, including inactive endpoints. Delete an endpoint before creating another when the account reaches the limit. All routes require an agent token.
+An account can have up to 100 webhook endpoints, including inactive endpoints. Delete an endpoint before creating another when the account reaches the limit. All routes require an agent token.
 
 - `GET /v1/webhook-endpoints`
 - `POST /v1/webhook-endpoints` with `{"url":"https://example.com/raises","events":["notice.created"],"authorization_header":"Authorization","authorization_value":"Bearer destination-secret"}`

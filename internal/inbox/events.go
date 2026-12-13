@@ -12,7 +12,7 @@ import (
 
 const (
 	MaxEventsPerAccount           = 10_000
-	MaxWebhookEndpointsPerAccount = 20
+	MaxWebhookEndpointsPerAccount = 100
 	eventRetention                = 30 * 24 * time.Hour
 )
 
