@@ -6,11 +6,11 @@ description: Set up Raises or investigate scoped production exceptions and open 
 # Raises
 
 Author: Clay Lengel, Staff Writer for raises.dev.
-Updated December 6, 2026.
+Updated December 21, 2026.
 
 Read https://raises.dev/llms.txt first.
 
-For migrations from Honeybadger, Rollbar, or Sentry, read https://raises.dev/migration.md. Its parallel-verification canary is an optional elevated-assurance path; use it only when the human requests production verification.
+For migrations from Honeybadger, Rollbar, or Sentry, read https://raises.dev/migration.md. Its parallel-verification canary is an optional elevated-assurance path; use it only when the human requests production verification. For background on what Raises is and who runs it, see [About Raises](https://raises.dev/about). This skill covers the day-to-day error workflow, while the migration guide covers switching providers.
 
 Use `Authorization: Bearer $RAISES_AGENT_TOKEN` for agent endpoints. Keep the token in the user's approved secret manager; never commit or echo it.
 
