@@ -4,6 +4,11 @@ image: raises
 # Keep at most 2 stopped rollback containers per host.
 retain_containers: 2
 
+# Show the pre-build/pre-deploy hook lines (secret check, registry-port wait) live.
+hooks_output:
+  pre-build: verbose
+  pre-deploy: verbose
+
 servers:
   web:
     - <%= ENV.fetch("KAMAL_HOST") %>
