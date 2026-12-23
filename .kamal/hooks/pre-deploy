@@ -1,0 +1,131 @@
+#!/usr/bin/env ruby
+# Kamal hook that stops bad deploys early. Install the same file twice:
+#   .kamal/hooks/pre-build   empty-secret check + registry-port wait (runs before the build)
+#   .kamal/hooks/pre-deploy  empty-secret check only (also covers `kamal deploy --skip-push`,
+#                            which never runs pre-build)
+# It picks its mode from its own file name.
+#
+# 1. Fail closed on empty secrets.
+# Kamal treats a secret that resolves to "" as present, so a failed fallback in
+# .kamal/secrets (an unset env var, a missing key file, `op` not signed in) ships an
+# empty value and the app crashes on boot. This loads the same config and secrets
+# Kamal will use (destination, `secrets_path`, `-c` config file) and refuses empty
+# ones. It prints key names only, never values.
+#
+# 2. Wait for the local-registry port (pre-build only). Every Kamal 2 app with
+# `registry.server: localhost:NNNN` reverse-forwards 127.0.0.1:NNNN on each host during
+# the push, so two overlapping deploys on one port and host collide with "Failed to
+# establish port forward". This waits until the port is free on every target host
+# (KAMAL_PORT_WAIT seconds, default 600). It is a wait, not a lock: a deploy that loses
+# the few-second race fails before it touches the running app.
+#
+# Canonical copy: server-admin infrastructure/kamal/hooks/pre-build. chmod +x both copies.
+# Optional secrets: KAMAL_OPTIONAL_SECRETS="A,B". Config file: Kamal's `-c` is detected
+# from the parent process; KAMAL_CONFIG_FILE overrides it.
+begin
+  require "kamal"
+rescue LoadError
+  require "bundler/setup" # kamal only in the app bundle (CI vendor/bundle)
+  require "kamal"
+end
+require "pathname"
+
+# Kamal pipes hook output; flush each line so progress shows while the hook waits
+# (with `hooks_output:` set to verbose for these hooks in deploy.yml).
+$stdout.sync = true
+$stderr.sync = true
+
+HOOK = File.basename($PROGRAM_NAME)
+
+def say(message) = puts("#{HOOK}: #{message}")
+
+def refuse(message)
+  warn "#{HOOK}: #{message}"
+  exit 1
+end
+
+# The config file Kamal was started with: KAMAL_CONFIG_FILE, else `-c`/`--config-file`
+# on an ancestor process (the kamal CLI), else Kamal's default.
+def kamal_config_file
+  return ENV["KAMAL_CONFIG_FILE"] unless ENV["KAMAL_CONFIG_FILE"].to_s.empty?
+
+  pid = Process.ppid
+  5.times do
+    break if pid.to_i <= 1
+    line = `ps -o ppid= -o args= -p #{pid.to_i} 2>/dev/null`.strip
+    break if line.empty?
+    parent, args = line.split(/\s+/, 2)
+    words = args.to_s.split
+    # Only the kamal CLI's own argv counts (`kamal ...`, `ruby bin/kamal ...`); a shell
+    # ancestor such as `sh -c "..."` must not be read as a config file.
+    start = words.first(3).index { |word| File.basename(word) == "kamal" }
+    if start
+      kamal_args = words.drop(start + 1)
+      kamal_args.each_with_index do |word, i|
+        return kamal_args[i + 1] if %w[-c --config-file].include?(word) && kamal_args[i + 1]
+        return word.split("=", 2).last if word.start_with?("--config-file=")
+      end
+      break
+    end
+    pid = parent
+  end
+  "config/deploy.yml"
+end
+
+def secret_names(node, names = [])
+  case node
+  when Hash
+    node.each do |key, value|
+      if key.to_s == "secret" && value.is_a?(Array)
+        value.each { |entry| names << entry.to_s.split(":", 2).last }
+      elsif %w[password username].include?(key.to_s) && value.is_a?(Array)
+        names << value.first.to_s
+      elsif key.to_s == "secrets" && value.is_a?(Array)
+        names.concat(value.map(&:to_s))
+      else
+        secret_names(value, names)
+      end
+    end
+  when Array
+    node.each { |value| secret_names(value, names) }
+  end
+  names
+end
+
+destination = ENV["KAMAL_DESTINATION"].to_s
+destination = nil if destination.empty?
+config = Kamal::Configuration.create_from(config_file: Pathname.new(kamal_config_file), destination: destination)
+
+# config.secrets honours destination and secrets_path exactly as Kamal does.
+optional = ENV.fetch("KAMAL_OPTIONAL_SECRETS", "").split(",").map(&:strip)
+names = (secret_names(config.raw_config.to_h) - optional).reject(&:empty?).uniq
+empty = names.select do |name|
+  config.secrets[name].to_s.strip.empty?
+rescue Kamal::ConfigurationError
+  true
+end
+if empty.any?
+  refuse "refusing to deploy, these secrets resolved empty or missing: #{empty.join(", ")}\n" \
+         "#{HOOK}: check #{config.secrets.secrets_files.join(", ").then { |f| f.empty? ? "the secrets file" : f }} and its sources (env var, key file, 1Password)."
+end
+say "#{names.size} secrets present"
+
+exit 0 unless HOOK == "pre-build" && config.registry.local?
+
+port = config.registry.local_port
+hosts = ENV["KAMAL_HOSTS"].to_s.split(",").map(&:strip).reject(&:empty?)
+hosts = config.all_hosts if hosts.empty?
+deadline = Time.now + Integer(ENV.fetch("KAMAL_PORT_WAIT", "600"))
+ssh_options = config.ssh.options
+hosts.each do |host|
+  loop do
+    busy = Net::SSH.start(host, ssh_options[:user], **ssh_options.except(:user)) do |ssh|
+      !ssh.exec!("ss -Htln 'sport = :#{port}'").to_s.strip.empty?
+    end
+    break unless busy
+    refuse "127.0.0.1:#{port} on #{host} is still held by another deploy; giving up." if Time.now > deadline
+    say "127.0.0.1:#{port} on #{host} is busy (another deploy); waiting"
+    sleep 10
+  end
+end
+say "registry port #{port} free on #{hosts.join(", ")}"
