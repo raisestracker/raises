@@ -195,6 +195,7 @@ func NewWithConfig(store Store, logger *slog.Logger, bodyLimit int64, config Con
 			"llms.txt":     embeddedAssetETag("llms.txt"),
 			"skill.md":     embeddedAssetETag("skill.md"),
 			"migration.md": embeddedAssetETag("migration.md"),
+			"changelog.md": embeddedAssetETag("changelog.md"),
 		},
 		csp:    buildContentSecurityPolicy(config.GAMeasurementID),
 		limits: map[string]requestWindow{},
@@ -490,9 +491,9 @@ func (s *Server) migrationText(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Link", `<https://raises.dev/migration.md>; rel="canonical"`)
 	s.serveTextAssetWithETag(w, r, "migration.md", "text/markdown; charset=utf-8")
 }
-func (s *Server) changelogText(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) changelogText(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Link", `<https://raises.dev/changelog.md>; rel="canonical"`)
-	s.serveTextAsset(w, "changelog.md", "text/markdown; charset=utf-8")
+	s.serveTextAssetWithETag(w, r, "changelog.md", "text/markdown; charset=utf-8")
 }
 func (s *Server) serveTextAsset(w http.ResponseWriter, name, contentType string) {
 	body, err := web.FS.ReadFile(name)

@@ -2,7 +2,20 @@
 
 Dated notes on what shipped, newest first. Switching from Honeybadger, Rollbar, or Sentry? Start with the [migration guide](https://raises.dev/migration.md).
 
-Updated 2026-12-08.
+Updated 2026-12-23.
+
+## Week of 2026-12-21
+
+- The [agent skill](https://raises.dev/skill.md) now links [About Raises](https://raises.dev/about) to clarify scope: the skill covers the day-to-day error workflow, while the [migration guide](https://raises.dev/migration.md) covers switching providers.
+
+## Week of 2026-12-14
+
+- The [migration guide](https://raises.dev/migration.md) now points readers who need the day-to-day error workflow to the [agent skill](https://raises.dev/skill.md): the guide covers migration only, while the skill covers investigating, fixing, and acknowledging live errors.
+
+## Week of 2026-12-07
+
+- Accounts can now register up to 100 webhook endpoints, up from 20, so one account can fan error and event deliveries out to more boards and channels.
+- The GitHub setup page now pages through installations with more than 100 repositories, so large organizations can bind any repository instead of only the first hundred.
 
 ## Week of 2026-11-30
 
