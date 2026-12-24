@@ -36,7 +36,7 @@ export default defineConfig({
   },
   projects: [
     { name: "api", testMatch: /api\.spec\.ts/ },
-    { name: "chromium", testMatch: /ui\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", testMatch: /ui\.spec\.ts/, use: { ...devices["Desktop Safari"] } },
+    { name: "chromium", testMatch: /(ui|browser-errors)\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    { name: "webkit", testMatch: /(ui|browser-errors)\.spec\.ts/, use: { ...devices["Desktop Safari"] } },
   ],
 });
