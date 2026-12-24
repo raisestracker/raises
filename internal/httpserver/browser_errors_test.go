@@ -242,3 +242,43 @@ func TestBrowserScriptServed(t *testing.T) {
 		t.Fatalf("browser.js = %d %s", rec.Code, rec.Header())
 	}
 }
+
+// Rotating client IPs must not evict the per-key window and reset it.
+func TestBrowserPerKeyLimitSurvivesIPChurn(t *testing.T) {
+	f := newBrowserFixture(t)
+	for i := 0; i < browserPerKeyLimit; i++ {
+		if rec := f.report(t, "https://floraword.com", fmt.Sprintf("198.51.%d.%d:1", i/200, i%200), sampleBrowserReport); rec.Code != http.StatusAccepted {
+			t.Fatalf("report %d = %d", i, rec.Code)
+		}
+	}
+	// Fill the per-IP limiter far past its entry cap with fresh addresses.
+	for i := 0; i < browserLimiterMaxEntries+10; i++ {
+		f.s.browserPerIP.allow(fmt.Sprintf("churn:%d", i), browserPerIPLimit)
+	}
+	if rec := f.report(t, "https://floraword.com", "192.0.2.77:1", sampleBrowserReport); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("per-key limit reset by IP churn: %d", rec.Code)
+	}
+}
+
+// Bad browser keys spend only the browser failure budget, never the one
+// server ingestion shares.
+func TestBrowserAuthFailuresDoNotTouchServerBudget(t *testing.T) {
+	f := newBrowserFixture(t)
+	for i := 0; i < browserAuthFailPerIP+5; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/v1/browser/errors?key=raises_browser_nope", strings.NewReader(sampleBrowserReport))
+		req.RemoteAddr = "203.0.113.50:1"
+		req.Header.Set("Origin", "https://floraword.com")
+		f.s.Handler().ServeHTTP(httptest.NewRecorder(), req)
+	}
+	if f.s.preAuthLimited(httptest.NewRequest(http.MethodPost, "/v1/notices", nil)) {
+		t.Fatal("browser key failures charged the shared auth-failure budget")
+	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/notices", nil)
+	req.RemoteAddr = "203.0.113.50:1"
+	if f.s.preAuthLimited(req) {
+		t.Fatal("browser key failures charged the shared per-IP budget")
+	}
+	if rec := f.report(t, "https://floraword.com", "203.0.113.50:1", sampleBrowserReport); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("browser failure budget not enforced: %d", rec.Code)
+	}
+}

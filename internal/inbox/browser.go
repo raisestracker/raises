@@ -314,17 +314,24 @@ func StripURLQuery(s string) string {
 }
 
 // stripTokenQuery strips the query and fragment from one whitespace-free
-// token when it looks like a URL or path: it holds "://" or starts with "/".
+// token when it looks like a URL or path (a "/" before the ? or #, whatever
+// quotes or punctuation surround it) or like a bare query (name=value after
+// the ?). Plain prose such as "sure?" or "#12" is left alone.
 func stripTokenQuery(token string) string {
 	cut := strings.IndexAny(token, "?#")
 	if cut < 0 {
 		return token
 	}
-	head := token[:cut]
-	if !strings.Contains(head, "://") && !strings.HasPrefix(strings.TrimLeft(head, "(@"), "/") && !strings.Contains(head, "@/") {
+	head, rest := token[:cut], token[cut:]
+	if !strings.Contains(head, "/") && !strings.Contains(rest, "=") {
 		return token
 	}
-	return head + frameLineSuffix.FindString(token[cut:])
+	suffix := frameLineSuffix.FindString(rest)
+	if suffix == "" {
+		// Keep closing quotes and punctuation, never query characters.
+		suffix = rest[len(strings.TrimRight(rest, "'\"`),;]")):]
+	}
+	return head + suffix
 }
 
 func truncateRunes(s string, n int) string {

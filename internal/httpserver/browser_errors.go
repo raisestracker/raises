@@ -24,6 +24,7 @@ const (
 	browserPerIPLimit        = 10
 	browserProjectDailyLimit = 2000
 	browserLimiterMaxEntries = 4096
+	browserAuthFailPerIP     = 30
 )
 
 // windowLimiter is a fixed-window counter with bounded state, separate from
@@ -57,6 +58,15 @@ func (l *windowLimiter) allow(key string, limit int) bool {
 	entry.Count++
 	l.entries[key] = entry
 	return true
+}
+
+// over reports whether key's current window is exhausted without recording
+// a hit or creating state.
+func (l *windowLimiter) over(key string, limit int) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	entry, ok := l.entries[key]
+	return ok && l.now().Sub(entry.Started) < l.window && entry.Count >= limit
 }
 
 func (l *windowLimiter) evictLocked(now time.Time) {
@@ -95,14 +105,18 @@ func (s *Server) browserKeyFor(w http.ResponseWriter, r *http.Request) (inbox.Ap
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing key"})
 		return inbox.App{}, "", "", false
 	}
-	if s.preAuthLimited(r) {
+	// Browser key failures use their own budget: a page shipping a revoked
+	// key to many visitors must not spend the auth-failure budget that
+	// server ingestion and agent routes share.
+	ipKey := "authfail:" + clientIP(r)
+	if s.browserAuthFail.over(ipKey, browserAuthFailPerIP) {
 		tooManyRequests(w)
 		return inbox.App{}, "", "", false
 	}
 	app, keyID, origins, err := s.store.AppByBrowserKey(r.Context(), key)
 	if err != nil {
 		if errors.Is(err, inbox.ErrUnauthorized) {
-			if s.failedAuthLimited(r) {
+			if !s.browserAuthFail.allow(ipKey, browserAuthFailPerIP) {
 				tooManyRequests(w)
 				return inbox.App{}, "", "", false
 			}
@@ -134,8 +148,11 @@ func (s *Server) createBrowserError(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setBrowserCORS(w, origin)
-	if !s.browserMinute.allow("ip:"+keyID+":"+clientIP(r), browserPerIPLimit) ||
-		!s.browserMinute.allow("key:"+keyID, browserPerKeyLimit) {
+	// Per-key windows live in their own limiter, keyed only by authenticated
+	// key IDs, so rotating client IPs cannot evict them.
+	if s.browserPerKey.over(keyID, browserPerKeyLimit) ||
+		!s.browserPerIP.allow(keyID+":"+clientIP(r), browserPerIPLimit) ||
+		!s.browserPerKey.allow(keyID, browserPerKeyLimit) {
 		tooManyRequests(w)
 		return
 	}

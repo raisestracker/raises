@@ -156,8 +156,10 @@ type Server struct {
 	limits    map[string]requestWindow
 	// Browser reports use their own limiter state so public-key traffic
 	// cannot evict or exhaust the server-ingest and auth-failure windows.
-	browserMinute *windowLimiter
-	browserDaily  *windowLimiter
+	browserPerKey   *windowLimiter
+	browserPerIP    *windowLimiter
+	browserAuthFail *windowLimiter
+	browserDaily    *windowLimiter
 }
 
 type requestWindow struct {
@@ -209,8 +211,10 @@ func NewWithConfig(store Store, logger *slog.Logger, bodyLimit int64, config Con
 		csp:    buildContentSecurityPolicy(config.GAMeasurementID),
 		limits: map[string]requestWindow{},
 
-		browserMinute: newWindowLimiter(time.Minute, browserLimiterMaxEntries),
-		browserDaily:  newWindowLimiter(24*time.Hour, browserLimiterMaxEntries),
+		browserPerKey:   newWindowLimiter(time.Minute, browserLimiterMaxEntries),
+		browserPerIP:    newWindowLimiter(time.Minute, browserLimiterMaxEntries),
+		browserAuthFail: newWindowLimiter(time.Minute, browserLimiterMaxEntries),
+		browserDaily:    newWindowLimiter(24*time.Hour, browserLimiterMaxEntries),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", s.root)

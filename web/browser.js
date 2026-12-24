@@ -25,10 +25,10 @@
       return s.replace(/\S+/g, function (t) {
         var i = t.search(/[?#]/);
         if (i < 0) return t;
-        var head = t.slice(0, i);
-        if (head.indexOf("://") < 0 && head.indexOf("@/") < 0 && !/^[(@]*\//.test(head)) return t;
-        var tail = t.slice(i).match(/(?::\d+){1,2}\)?$/);
-        return head + (tail ? tail[0] : "");
+        var head = t.slice(0, i), rest = t.slice(i);
+        if (head.indexOf("/") < 0 && rest.indexOf("=") < 0) return t;
+        var tail = rest.match(/(?::\d+){1,2}\)?$/) || rest.match(/['"`),;\]]*$/);
+        return head + tail[0];
       });
     };
 

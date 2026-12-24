@@ -18,6 +18,11 @@ func TestStripURLQuery(t *testing.T) {
 		"Are you sure? Yes.":                                     "Are you sure? Yes.",
 		"Failed to load https://api.x.com/v1?token=abc now":      "Failed to load https://api.x.com/v1 now",
 		"at https://x.com/app.js?v=1":                            "at https://x.com/app.js",
+		"fetch('/api/join?code=SECRET') failed":                  "fetch('/api/join') failed",
+		`"./invite?code=SECRET",`:                                `"./invite",`,
+		"bad ?code=SECRET&x=1":                                   "bad ",
+		"see #12 and sure?":                                      "see #12 and sure?",
+		"[/play#token=abc]":                                      "[/play]",
 	}
 	for in, want := range cases {
 		if got := StripURLQuery(in); got != want {
