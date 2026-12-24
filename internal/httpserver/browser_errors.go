@@ -127,6 +127,12 @@ func (s *Server) browserKeyFor(w http.ResponseWriter, r *http.Request) (inbox.Ap
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not store error"})
 		return inbox.App{}, "", "", false
 	}
+	// Charge the per-IP window before the origin check, so wrong-origin
+	// requests and preflights with a copied key are bounded too.
+	if !s.browserPerIP.allow(keyID+":"+clientIP(r), browserPerIPLimit) {
+		tooManyRequests(w)
+		return inbox.App{}, "", "", false
+	}
 	origin, err := inbox.NormalizeOrigin(r.Header.Get("Origin"))
 	if err != nil || !slices.Contains(origins, origin) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "origin not allowed for this key"})
@@ -150,9 +156,7 @@ func (s *Server) createBrowserError(w http.ResponseWriter, r *http.Request) {
 	setBrowserCORS(w, origin)
 	// Per-key windows live in their own limiter, keyed only by authenticated
 	// key IDs, so rotating client IPs cannot evict them.
-	if s.browserPerKey.over(keyID, browserPerKeyLimit) ||
-		!s.browserPerIP.allow(keyID+":"+clientIP(r), browserPerIPLimit) ||
-		!s.browserPerKey.allow(keyID, browserPerKeyLimit) {
+	if !s.browserPerKey.allow(keyID, browserPerKeyLimit) {
 		tooManyRequests(w)
 		return
 	}

@@ -282,3 +282,16 @@ func TestBrowserAuthFailuresDoNotTouchServerBudget(t *testing.T) {
 		t.Fatalf("browser failure budget not enforced: %d", rec.Code)
 	}
 }
+
+// Wrong-origin requests with a copied key still spend the per-IP window.
+func TestBrowserWrongOriginIsRateLimited(t *testing.T) {
+	f := newBrowserFixture(t)
+	for i := 0; i < browserPerIPLimit; i++ {
+		if rec := f.report(t, "https://evil.example", "198.51.100.200:1", sampleBrowserReport); rec.Code != http.StatusForbidden {
+			t.Fatalf("wrong origin %d = %d", i, rec.Code)
+		}
+	}
+	if rec := f.report(t, "https://evil.example", "198.51.100.200:1", sampleBrowserReport); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("wrong origin not rate limited: %d", rec.Code)
+	}
+}

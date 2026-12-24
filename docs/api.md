@@ -94,7 +94,7 @@ The body is JSON (sent as `text/plain` so no CORS preflight is needed):
 
 Other fields are ignored. The `Origin` header must exactly match one of the key's origins (`403` otherwise, with no CORS headers); a revoked or unknown key gets `401`. Query strings and fragments are stripped from `path` and stack URLs before storage. Reports from browser extensions and bare `Script error.` messages return `202 {"status":"ignored"}`. Stored reports return `202 {"status":"stored"|"grouped"}` and no error data.
 
-Limits: 60 reports/minute per key, 10/minute per IP and key, 8 KiB body (`413`), 2,000/day per project, and 100 unresolved groups in `env=browser` per project (`429` with `Retry-After`). These budgets are separate from server ingestion.
+Limits: 60 reports/minute per key, 10/minute per IP and key, 8 KiB body (`413`), 2,000/day per project, and 100 unresolved groups in `env=browser` per project (`429` with `Retry-After`). These budgets are separate from server ingestion's rate limits, but browser groups count toward the account-wide group quota. Because the key is public and `Origin` can be forged outside a browser, a copied key can use up a project's browser budget; revoke it and create a new one.
 
 Grouping uses the error class, the message with numbers and quoted values blanked, and the first stack frame's file name without its build hash (`index-BX4k2s9a.js` and `app.js?v=7` both group as their base name). Line and column are ignored.
 
