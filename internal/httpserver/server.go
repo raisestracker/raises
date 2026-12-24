@@ -105,6 +105,11 @@ type Store interface {
 	WebhookDeliveryHealthForUser(context.Context, int64) (inbox.WebhookDeliveryHealth, error)
 	ListWebhookDeliveriesForUser(context.Context, int64, string, int) ([]inbox.WebhookDelivery, error)
 	RetryWebhookDeliveryForUser(context.Context, int64, string) error
+	CreateBrowserKey(context.Context, int64, string, []string) (inbox.BrowserKey, error)
+	ListBrowserKeys(context.Context, int64, string) ([]inbox.BrowserKey, error)
+	RevokeBrowserKey(context.Context, int64, string, string) error
+	AppByBrowserKey(context.Context, string) (inbox.App, string, []string, error)
+	IngestBrowserForApp(context.Context, inbox.App, inbox.Notice) (inbox.IngestResult, error)
 }
 
 type GitHubApp interface {
@@ -149,6 +154,10 @@ type Server struct {
 	csp       string
 	limitMu   sync.Mutex
 	limits    map[string]requestWindow
+	// Browser reports use their own limiter state so public-key traffic
+	// cannot evict or exhaust the server-ingest and auth-failure windows.
+	browserMinute *windowLimiter
+	browserDaily  *windowLimiter
 }
 
 type requestWindow struct {
@@ -199,6 +208,9 @@ func NewWithConfig(store Store, logger *slog.Logger, bodyLimit int64, config Con
 		},
 		csp:    buildContentSecurityPolicy(config.GAMeasurementID),
 		limits: map[string]requestWindow{},
+
+		browserMinute: newWindowLimiter(time.Minute, browserLimiterMaxEntries),
+		browserDaily:  newWindowLimiter(24*time.Hour, browserLimiterMaxEntries),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", s.root)
@@ -223,6 +235,13 @@ func NewWithConfig(store Store, logger *slog.Logger, bodyLimit int64, config Con
 	mux.HandleFunc("GET /readyz", s.ready)
 	mux.HandleFunc("GET /version", s.version)
 	mux.HandleFunc("POST /v1/notices", s.createNotice)
+	mux.HandleFunc("POST /v1/browser/errors", s.createBrowserError)
+	mux.HandleFunc("OPTIONS /v1/browser/errors", s.browserErrorPreflight)
+	mux.HandleFunc("GET /browser.js", s.browserScript)
+	mux.HandleFunc("GET /v1/projects/{id}/browser-keys", s.listBrowserKeys)
+	mux.HandleFunc("POST /v1/projects/{id}/browser-keys", s.createBrowserKey)
+	mux.HandleFunc("POST /v1/projects/{id}/browser-keys/{key_id}/revoke", s.revokeBrowserKey)
+	mux.HandleFunc("DELETE /v1/projects/{id}/browser-keys/{key_id}", s.revokeBrowserKey)
 	mux.HandleFunc("POST /api/{project}/envelope/", s.ingestSentryEnvelope)
 	mux.HandleFunc("POST /api/{project}/envelope", s.ingestSentryEnvelope)
 	mux.HandleFunc("POST /v1/events", s.createEvent)

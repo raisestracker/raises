@@ -280,6 +280,9 @@ func (s *Store) initialize(ctx context.Context) error {
 	if err := s.initializeEvents(ctx); err != nil {
 		return err
 	}
+	if err := s.initializeBrowserKeys(ctx); err != nil {
+		return err
+	}
 	return s.initializeReporting(ctx)
 }
 
@@ -371,6 +374,14 @@ func (s *Store) Ingest(ctx context.Context, token string, notice Notice) (Ingest
 }
 
 func (s *Store) IngestForApp(ctx context.Context, app App, notice Notice) (IngestResult, error) {
+	return s.ingestForApp(ctx, app, notice, 0)
+}
+
+// ingestForApp stores a notice. A positive envGroupCap limits how many
+// unresolved groups the notice's env may hold in the project before a new
+// group is refused with ErrLimit; browser ingest uses it so browser noise
+// cannot use up the account's group quota that server errors share.
+func (s *Store) ingestForApp(ctx context.Context, app App, notice Notice, envGroupCap int) (IngestResult, error) {
 	if err := ValidateFingerprintParts(notice.Fingerprint); err != nil {
 		return IngestResult{}, err
 	}
@@ -429,6 +440,15 @@ func (s *Store) IngestForApp(ctx context.Context, app App, notice Notice) (Inges
 		if resolvedUnix.Valid {
 			t := time.Unix(resolvedUnix.Int64, 0).UTC()
 			group.ResolvedAt = &t
+		}
+	}
+	if created && envGroupCap > 0 {
+		var envGroups int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM error_groups WHERE project_id = ? AND env = ? AND resolved_at_unix IS NULL`, app.ID, notice.Env).Scan(&envGroups); err != nil {
+			return IngestResult{}, err
+		}
+		if envGroups >= envGroupCap {
+			return IngestResult{}, ErrLimit
 		}
 	}
 	if created && app.OwnerUserID > 0 {

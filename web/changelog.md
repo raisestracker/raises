@@ -2,10 +2,11 @@
 
 Dated notes on what shipped, newest first. Switching from Honeybadger, Rollbar, or Sentry? Start with the [migration guide](https://raises.dev/migration.md).
 
-Updated 2026-12-23.
+Updated 2026-12-24.
 
 ## Week of 2026-12-21
 
+- Web apps can now report uncaught browser errors and unhandled promise rejections. Create a public browser key limited to your site's origins, add `https://raises.dev/browser.js` to your pages, and errors arrive grouped across releases with query strings removed. See [llms.txt](https://raises.dev/llms.txt).
 - The [agent skill](https://raises.dev/skill.md) now links [About Raises](https://raises.dev/about) to clarify scope: the skill covers the day-to-day error workflow, while the [migration guide](https://raises.dev/migration.md) covers switching providers.
 
 ## Week of 2026-12-14
