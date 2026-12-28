@@ -1074,7 +1074,7 @@ func TestPublicDiscovery(t *testing.T) {
 			if err := xml.Unmarshal(rec.Body.Bytes(), &sitemap); err != nil {
 				t.Fatal(err)
 			}
-			if sitemap.XMLName.Space != "http://www.sitemaps.org/schemas/sitemap/0.9" || len(sitemap.URLs) != 6 {
+			if sitemap.XMLName.Space != "http://www.sitemaps.org/schemas/sitemap/0.9" || len(sitemap.URLs) != 8 {
 				t.Fatalf("invalid sitemap: %+v", sitemap)
 			}
 			for _, entry := range sitemap.URLs {
@@ -1104,6 +1104,8 @@ func TestIndexablePagesCanonical(t *testing.T) {
 		"/llms.txt":     `<https://raises.dev/llms.txt>; rel="canonical"`,
 		"/migration.md": `<https://raises.dev/migration.md>; rel="canonical"`,
 		"/about":        `<https://raises.dev/about>; rel="canonical"`,
+		"/privacy":      `<https://raises.dev/privacy>; rel="canonical"`,
+		"/terms":        `<https://raises.dev/terms>; rel="canonical"`,
 	} {
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
