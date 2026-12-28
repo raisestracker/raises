@@ -14,8 +14,16 @@ Signing in uses GitHub OAuth. Raises stores your GitHub user ID, login, display 
 
 The dashboard uses a session cookie to keep you signed in and short-lived cookies to protect forms against forgery. Session cookies are HttpOnly and SameSite Lax. Raises sets no advertising or cross-site tracking cookies of its own.
 
+## Logs
+
+The application's request logs record the HTTP method, path, and duration — not IP addresses. IP addresses are used only transiently for rate limiting and are not stored.
+
 ## Outside services
 
-GitHub handles sign-in and, when connected, issue filing, under GitHub's own policies. Public pages load a stylesheet from Google Fonts. Google Analytics runs only when this deployment configures a measurement ID. Webhook endpoints you configure receive event data at the URLs you choose, and nothing else is shared with third parties.
+GitHub handles sign-in and, when connected, issue filing, under GitHub's own policies. Public pages load a stylesheet from Google Fonts. Google Analytics loads only when this deployment configures a measurement ID. Webhook endpoints you configure receive event data at the URLs you choose. Optional email reports go through Amazon SES and optional notifications go through ntfy, only when enabled. The service runs on infrastructure managed by LaBounty Labs, and its data lives in a SQLite database file on the application server.
+
+## Your data
+
+Email support@labountylabs.com with questions about your data or account.
 
 Updated December 28, 2026.
