@@ -219,6 +219,8 @@ func NewWithConfig(store Store, logger *slog.Logger, bodyLimit int64, config Con
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", s.root)
 	mux.HandleFunc("GET /about", s.about)
+	mux.HandleFunc("GET /privacy", s.privacy)
+	mux.HandleFunc("GET /terms", s.terms)
 	mux.HandleFunc("GET /style.css", s.asset)
 	mux.HandleFunc("GET /assets/{name}", s.asset)
 	mux.HandleFunc("GET /app-icon.png", s.appIcon)
@@ -404,6 +406,56 @@ func (s *Server) about(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	if err := tmpl.Execute(w, struct{ StylePath string }{StylePath: s.stylePath}); err != nil {
 		s.logger.Error("render about", "error", err)
+	}
+}
+
+func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Vary", "Accept")
+	w.Header().Set("Link", `</sitemap.xml>; rel="sitemap", <https://raises.dev/privacy>; rel="canonical"`)
+	w.Header().Set("Cache-Control", "no-cache")
+	if prefersMarkdown(r.Header.Values("Accept")) {
+		s.serveTextAsset(w, "privacy.md", "text/markdown; charset=utf-8")
+		return
+	}
+	body, err := web.FS.ReadFile("privacy.html")
+	if err != nil {
+		http.Error(w, "missing privacy", http.StatusInternalServerError)
+		return
+	}
+	tmpl, err := template.New("privacy").Parse(string(body))
+	if err != nil {
+		http.Error(w, "invalid privacy", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	if err := tmpl.Execute(w, struct{ StylePath string }{StylePath: s.stylePath}); err != nil {
+		s.logger.Error("render privacy", "error", err)
+	}
+}
+
+func (s *Server) terms(w http.ResponseWriter, r *http.Request) {
+	w.Header().Add("Vary", "Accept")
+	w.Header().Set("Link", `</sitemap.xml>; rel="sitemap", <https://raises.dev/terms>; rel="canonical"`)
+	w.Header().Set("Cache-Control", "no-cache")
+	if prefersMarkdown(r.Header.Values("Accept")) {
+		s.serveTextAsset(w, "terms.md", "text/markdown; charset=utf-8")
+		return
+	}
+	body, err := web.FS.ReadFile("terms.html")
+	if err != nil {
+		http.Error(w, "missing terms", http.StatusInternalServerError)
+		return
+	}
+	tmpl, err := template.New("terms").Parse(string(body))
+	if err != nil {
+		http.Error(w, "invalid terms", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	if err := tmpl.Execute(w, struct{ StylePath string }{StylePath: s.stylePath}); err != nil {
+		s.logger.Error("render terms", "error", err)
 	}
 }
 
