@@ -1,7 +1,7 @@
 # Migrate a Rails app to Raises
 
-Author: Clay Lengel, Staff Writer for raises.dev.
-Updated December 17, 2026.
+Author: Clayton Lengel-Zigich, Founder, LaBounty Labs.
+Updated December 28, 2026.
 
 Source: https://github.com/raisestracker/raises
 

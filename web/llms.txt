@@ -2,8 +2,8 @@
 
 > Error reporting for coding agents, not dashboards.
 
-Author: Clay Lengel, Staff Writer for raises.dev.
-Updated December 24, 2026.
+Author: Clayton Lengel-Zigich, Founder, LaBounty Labs.
+Updated December 28, 2026.
 
 Raises receives application exceptions, groups recurrences, optionally files GitHub issues, and exposes the evidence to an authenticated coding agent. Official clients support Rails, Go, and uncaught errors in web pages (`/browser.js`).
 
