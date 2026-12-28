@@ -5,8 +5,8 @@ description: Set up Raises or investigate scoped production exceptions and open 
 
 # Raises
 
-Author: Clay Lengel, Staff Writer for raises.dev.
-Updated December 21, 2026.
+Author: Clayton Lengel-Zigich, Founder, LaBounty Labs.
+Updated December 28, 2026.
 
 Read https://raises.dev/llms.txt first.
 

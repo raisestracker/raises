@@ -2,7 +2,9 @@
 
 Dated notes on what shipped, newest first. Switching from Honeybadger, Rollbar, or Sentry? Start with the [migration guide](https://raises.dev/migration.md).
 
-Updated 2026-12-24.
+Author: Clayton Lengel-Zigich, Founder, LaBounty Labs.
+
+Updated 2026-12-28.
 
 ## Week of 2026-12-21
 
