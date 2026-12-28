@@ -36,12 +36,14 @@
       short-lived cookies to protect forms against forgery. Session cookies are HttpOnly and
       SameSite Lax. Raises sets no advertising or cross-site tracking cookies of its own.</p>
       <h2 class="mb-3 text-base font-bold">Logs</h2>
-      <p class="mb-4 text-muted">The application's request logs record the HTTP method, path, and
-      duration — not IP addresses. IP addresses are used only transiently for rate limiting and are
-      not stored.</p>
+      <p class="mb-4 text-muted">The Raises application's own request logs record the HTTP method,
+      path and duration, not IP addresses. It uses IP addresses briefly for rate limiting and
+      doesn't store them.</p>
       <h2 class="mb-3 text-base font-bold">Outside services</h2>
       <p class="mb-4 text-muted">GitHub handles sign-in and, when connected, issue filing, under
-      GitHub's own policies. Public pages load a stylesheet from Google Fonts. Google Analytics
+      GitHub's own policies. Traffic to raises.dev passes through Cloudflare, which processes
+      visitors' IP addresses to deliver and protect the site. Public pages load a stylesheet from
+      Google Fonts. Google Analytics
       loads only when this deployment configures a measurement ID. Webhook endpoints you configure
       receive event data at the URLs you choose. Optional email reports go through Amazon SES and
       optional notifications go through ntfy, only when enabled. The service runs on infrastructure
