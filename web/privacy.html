@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy — Raises</title>
+    <meta name="description" content="What Raises collects: error reports your apps send, GitHub account details, session cookies, and the outside services involved.">
+    <link rel="icon" type="image/png" href="/app-icon.png">
+    <link rel="canonical" href="https://raises.dev/privacy">
+    <link rel="stylesheet" href="{{.StylePath}}">
+  </head>
+  <body>
+    <main class="mx-auto mt-[12vh] max-w-[34rem] px-6 max-sm:mt-[6vh]">
+      <div class="mb-5 flex items-center gap-3">
+        <img class="size-10 object-contain" src="/app-icon.png" alt="">
+        <h1 class="text-xl font-bold tracking-tight">Privacy</h1>
+      </div>
+      <p class="mb-4 text-muted">Raises is operated by LaBounty Labs, LLC.
+      Questions about this page go to
+      <a class="font-semibold text-mint underline underline-offset-4 hover:text-white" href="mailto:support@labountylabs.com">support@labountylabs.com</a>.</p>
+      <h2 class="mb-3 text-base font-bold">Error reports</h2>
+      <p class="mb-4 text-muted">Your applications send exception reports to Raises using a project
+      ingestion token. Each report carries the app name, environment, code revision, whether the
+      exception was handled, the exception class and message, a backtrace, and whatever context
+      and request fields your app attaches. Raises groups recurrences of the same failure so your
+      agent can investigate, fix, and acknowledge the group. Do not put secrets in report fields;
+      anything your app sends is stored as report evidence.</p>
+      <h2 class="mb-3 text-base font-bold">Account details</h2>
+      <p class="mb-4 text-muted">Signing in uses GitHub OAuth. Raises stores your GitHub user ID,
+      login, display name, and avatar URL, plus the projects, agent keys, and ingestion tokens you
+      create. If you connect the optional GitHub App, Raises also stores the installation and
+      repository names needed to file automatic issues for new error groups. Revoking a key or
+      token stops its access immediately; unbinding a repository stops new issues for it.</p>
+      <h2 class="mb-3 text-base font-bold">Cookies</h2>
+      <p class="mb-4 text-muted">The dashboard uses a session cookie to keep you signed in and
+      short-lived cookies to protect forms against forgery. Session cookies are HttpOnly and
+      SameSite Lax. Raises sets no advertising or cross-site tracking cookies of its own.</p>
+      <h2 class="mb-3 text-base font-bold">Logs</h2>
+      <p class="mb-4 text-muted">The Raises application's own request logs record the HTTP method,
+      path and duration, not IP addresses. It uses IP addresses briefly for rate limiting and
+      doesn't store them.</p>
+      <h2 class="mb-3 text-base font-bold">Outside services</h2>
+      <p class="mb-4 text-muted">GitHub handles sign-in and, when connected, issue filing, under
+      GitHub's own policies. Traffic to raises.dev passes through Cloudflare, which processes
+      visitors' IP addresses to deliver and protect the site. Public pages load a stylesheet from
+      Google Fonts. Google Analytics
+      loads only when this deployment configures a measurement ID. Webhook endpoints you configure
+      receive event data at the URLs you choose. Optional email reports go through Amazon SES and
+      optional notifications go through ntfy, only when enabled. The service runs on infrastructure
+      managed by LaBounty Labs, and its data lives in a SQLite database file on the application
+      server.</p>
+      <h2 class="mb-3 text-base font-bold">Your data</h2>
+      <p class="mb-4 text-muted">Email
+      <a class="font-semibold text-mint underline underline-offset-4 hover:text-white" href="mailto:support@labountylabs.com">support@labountylabs.com</a>
+      with questions about your data or account.</p>
+      <p class="mb-4 text-xs text-quiet">Updated <time datetime="2026-12-28" itemprop="dateModified">December 28, 2026</time>.</p>
+      <footer class="mt-10 text-xs text-quiet">
+        <a class="hover:text-muted" href="/">Home</a>
+        <span aria-hidden="true">·</span>
+        <a class="hover:text-muted" href="/about">About</a>
+        <span aria-hidden="true">·</span>
+        <a class="hover:text-muted" href="/terms">Terms</a>
+        <span aria-hidden="true">·</span>
+        <a class="hover:text-muted" href="https://github.com/raisestracker/raises">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a class="hover:text-muted" href="/sitemap.xml">Sitemap</a>
+        <span aria-hidden="true">·</span>
+        <a class="hover:text-muted" href="/robots.txt">Crawler policy</a>
+      </footer>
+    </main>
+  </body>
+</html>

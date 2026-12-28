@@ -230,6 +230,76 @@ func TestAboutPage(t *testing.T) {
 	}
 }
 
+func TestTrustPages(t *testing.T) {
+	handler, _, _ := testHandler(t)
+	for _, test := range []struct {
+		path     string
+		title    string
+		markdown string
+		links    []string
+	}{
+		{
+			path:     "/privacy",
+			title:    "Privacy — Raises",
+			markdown: "# Privacy — Raises",
+			links: []string{
+				"LaBounty Labs, LLC",
+				"support@labountylabs.com",
+				`datetime="2026-12-28"`,
+				`rel="canonical"`,
+				`href="/terms"`,
+				`href="/sitemap.xml"`,
+			},
+		},
+		{
+			path:     "/terms",
+			title:    "Terms — Raises",
+			markdown: "# Terms — Raises",
+			links: []string{
+				"LaBounty Labs, LLC",
+				"support@labountylabs.com",
+				`datetime="2026-12-28"`,
+				`rel="canonical"`,
+				`href="/privacy"`,
+				`href="/sitemap.xml"`,
+			},
+		},
+	} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, test.path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s = %d", test.path, rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+			t.Fatalf("%s content-type = %q", test.path, ct)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, test.title) {
+			t.Errorf("%s page is missing title %q", test.path, test.title)
+		}
+		for _, want := range test.links {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s page is missing %q", test.path, want)
+			}
+		}
+		text := regexp.MustCompile(`<[^>]+>`).ReplaceAllString(body, " ")
+		if words := len(strings.Fields(text)); words < 80 {
+			t.Errorf("%s page has %d visible words, need at least 80", test.path, words)
+		}
+
+		mdRec := httptest.NewRecorder()
+		mdReq := httptest.NewRequest(http.MethodGet, test.path, nil)
+		mdReq.Header.Set("Accept", "text/markdown")
+		handler.ServeHTTP(mdRec, mdReq)
+		if mdRec.Code != http.StatusOK || !strings.HasPrefix(mdRec.Header().Get("Content-Type"), "text/markdown") {
+			t.Fatalf("%s markdown status=%d type=%s", test.path, mdRec.Code, mdRec.Header().Get("Content-Type"))
+		}
+		if !strings.HasPrefix(mdRec.Body.String(), test.markdown) {
+			t.Errorf("%s markdown body is invalid", test.path)
+		}
+	}
+}
+
 func TestAgentDocumentation(t *testing.T) {
 	handler, _, _ := testHandler(t)
 
@@ -1004,7 +1074,7 @@ func TestPublicDiscovery(t *testing.T) {
 			if err := xml.Unmarshal(rec.Body.Bytes(), &sitemap); err != nil {
 				t.Fatal(err)
 			}
-			if sitemap.XMLName.Space != "http://www.sitemaps.org/schemas/sitemap/0.9" || len(sitemap.URLs) != 6 {
+			if sitemap.XMLName.Space != "http://www.sitemaps.org/schemas/sitemap/0.9" || len(sitemap.URLs) != 8 {
 				t.Fatalf("invalid sitemap: %+v", sitemap)
 			}
 			for _, entry := range sitemap.URLs {
@@ -1034,6 +1104,8 @@ func TestIndexablePagesCanonical(t *testing.T) {
 		"/llms.txt":     `<https://raises.dev/llms.txt>; rel="canonical"`,
 		"/migration.md": `<https://raises.dev/migration.md>; rel="canonical"`,
 		"/about":        `<https://raises.dev/about>; rel="canonical"`,
+		"/privacy":      `<https://raises.dev/privacy>; rel="canonical"`,
+		"/terms":        `<https://raises.dev/terms>; rel="canonical"`,
 	} {
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
