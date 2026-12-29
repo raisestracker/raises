@@ -204,7 +204,7 @@ func TestAboutPage(t *testing.T) {
 		"About Raises",
 		`"@type": "Organization"`,
 		`"sameAs": ["https://github.com/raisestracker/raises"]`,
-		`datetime="2026-12-23"`,
+		`datetime="2026-12-29"`,
 		`href="/"`,
 		`href="/robots.txt"`,
 		`href="/sitemap.xml"`,
@@ -228,33 +228,39 @@ func TestAboutPage(t *testing.T) {
 	if !strings.HasPrefix(mdRec.Body.String(), "# About Raises") {
 		t.Error("about markdown body is invalid")
 	}
+	if !strings.Contains(mdRec.Body.String(), "https://raises.dev/privacy") {
+		t.Error("about markdown is missing the privacy page link")
+	}
 }
 
 func TestTrustPages(t *testing.T) {
 	handler, _, _ := testHandler(t)
 	for _, test := range []struct {
-		path     string
-		title    string
-		markdown string
-		links    []string
+		path         string
+		title        string
+		markdown     string
+		markdownLink string
+		links        []string
 	}{
 		{
-			path:     "/privacy",
-			title:    "Privacy — Raises",
-			markdown: "# Privacy — Raises",
+			path:         "/privacy",
+			title:        "Privacy — Raises",
+			markdown:     "# Privacy — Raises",
+			markdownLink: "https://raises.dev/terms",
 			links: []string{
 				"LaBounty Labs, LLC",
 				"support@labountylabs.com",
-				`datetime="2026-12-28"`,
+				`datetime="2026-12-29"`,
 				`rel="canonical"`,
 				`href="/terms"`,
 				`href="/sitemap.xml"`,
 			},
 		},
 		{
-			path:     "/terms",
-			title:    "Terms — Raises",
-			markdown: "# Terms — Raises",
+			path:         "/terms",
+			title:        "Terms — Raises",
+			markdown:     "# Terms — Raises",
+			markdownLink: "https://raises.dev/privacy",
 			links: []string{
 				"LaBounty Labs, LLC",
 				"support@labountylabs.com",
@@ -296,6 +302,9 @@ func TestTrustPages(t *testing.T) {
 		}
 		if !strings.HasPrefix(mdRec.Body.String(), test.markdown) {
 			t.Errorf("%s markdown body is invalid", test.path)
+		}
+		if !strings.Contains(mdRec.Body.String(), test.markdownLink) {
+			t.Errorf("%s markdown is missing %q", test.path, test.markdownLink)
 		}
 	}
 }
@@ -1153,6 +1162,9 @@ func TestHomepageMarkdownNegotiation(t *testing.T) {
 			}
 			if test.markdown && !strings.Contains(rec.Body.String(), "https://raises.dev/migration.md") {
 				t.Error("markdown homepage is missing the migration guide link")
+			}
+			if test.markdown && !strings.Contains(rec.Body.String(), "https://raises.dev/about") {
+				t.Error("markdown homepage is missing the about page link")
 			}
 		})
 	}

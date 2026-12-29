@@ -24,6 +24,6 @@ GitHub handles sign-in and, when connected, issue filing, under GitHub's own pol
 
 ## Your data
 
-Email support@labountylabs.com with questions about your data or account.
+Email support@labountylabs.com with questions about your data or account. Use of the service is governed by the [Terms](https://raises.dev/terms).
 
-Updated December 28, 2026.
+Updated December 29, 2026.
